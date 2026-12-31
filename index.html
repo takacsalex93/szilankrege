@@ -28,8 +28,8 @@ body{font-family:system-ui,sans-serif;color:#f1ead6}
 <div id="ford">Fordítsd el a telefont fekvőre.</div>
 <script src="index.js"></script>
 <script>
-const VER="2.0.4-12311048",RESZ={"index.pck": [["index.pck.00", 4096, "071adb1a53"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "79ce478a98"], ["index.pck.05", 8388608, "7b73105f39"], ["index.pck.06", 8388608, "53da918688"], ["index.pck.07", 8388608, "680301a577"], ["index.pck.08", 8388608, "59826f9336"], ["index.pck.09", 8388608, "a535675ed3"], ["index.pck.10", 8388608, "102fee502c"], ["index.pck.11", 6156672, "4e19afe39e"], ["index.pck.12", 2076648, "2e1ad00f50"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":92093288,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
+const VER="2.0.5-12311104",RESZ={"index.pck": [["index.pck.00", 4096, "cf74ae6ee9"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "79ce478a98"], ["index.pck.05", 8388608, "7b73105f39"], ["index.pck.06", 8388608, "53da918688"], ["index.pck.07", 8388608, "680301a577"], ["index.pck.08", 8388608, "59826f9336"], ["index.pck.09", 8388608, "a535675ed3"], ["index.pck.10", 8388608, "102fee502c"], ["index.pck.11", 6156672, "4e19afe39e"], ["index.pck.12", 2077256, "1899b1a802"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":92093880,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
 const ossz=Object.values(RESZ).flat().reduce((a,x)=>a+x[1],0);let kesz=0;
 function halad(n){kesz+=n;sav.style.width=Math.min(100,100*kesz/ossz)+'%';szo.textContent=kesz<ossz?'Letöltés: '+Math.round(kesz/1048576)+' / '+Math.round(ossz/1048576)+' MB\nCsak az első indításkor és frissítéskor tart sokáig.':'Indítás…'}
 const halo=window.fetch.bind(window);
@@ -69,8 +69,18 @@ window.szKod=(cim,txt,masol,betolt,zar,fajl,cb)=>{ // mentés ablaka: fájl vagy
 for(const x of['gesturestart','contextmenu','dblclick'])document.addEventListener(x,e=>{if(e.target.tagName!=='TEXTAREA')e.preventDefault()},{passive:false});
 document.getElementById('canvas').addEventListener('webglcontextlost',()=>setTimeout(()=>location.reload(),400));
 // a hang iPhone-on csak érintés után szólalhat meg, és háttérbe tétel után újra el kell indítani
-const hangok=[];for(const n of['AudioContext','webkitAudioContext'])if(window[n]){const O=window[n];window[n]=class extends O{constructor(...a){super(...a);hangok.push(this)}}}
-for(const x of['touchend','click'])document.addEventListener(x,()=>{for(const h of hangok)if(h.state!=='running'&&h.state!=='closed')h.resume().catch(()=>{})},true);
+const hangok=[];let csend=null;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // enélkül a néma mód a weblapot is elnémítja
+for(const n of['AudioContext','webkitAudioContext'])if(window[n]){const O=window[n];window[n]=class extends O{constructor(...a){super(...a);hangok.push(this)}}}
+function hangra(){
+  if(!navigator.audioSession&&/iPhone|iPad|Mac OS.*Mobile/.test(navigator.userAgent)&&!csend){ // régebbi iOS: egy néma hangfájl kapcsol át lejátszásra
+    const n=8000,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);
+    csend=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));csend.loop=true;csend.play().catch(()=>{csend=null})}
+  for(const h of hangok)if(h.state!=='running'&&h.state!=='closed')h.resume().catch(()=>{})}
+for(const x of['touchend','click'])document.addEventListener(x,hangra,true);
+document.addEventListener('visibilitychange',()=>{if(csend){if(document.hidden)csend.pause();else csend.play().catch(()=>{})}});
+window.szHang=()=>hangok.map(h=>h.state+' '+h.sampleRate+' Hz '+h.currentTime.toFixed(1)+' s').join(' / ')+' · '+(navigator.audioSession?navigator.audioSession.type+' '+(navigator.audioSession.state||''):'nincs audioSession')+(csend?' · csend':'');
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const E=new Engine(cfg),m=Engine.getMissingFeatures({threads:false});
 if(m.length)hiba('Ez a böngésző nem támogatja: '+m.join(', '));
