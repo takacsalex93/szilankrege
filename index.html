@@ -24,12 +24,12 @@ body{font-family:system-ui,sans-serif;color:#f1ead6}
 </head><body>
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="be"><img src="ikon.png" alt=""><b>Szilánkrege</b><div id="sav"><i></i></div><div id="szo">Betöltés…</div></div>
-<div id="kod"><b></b><textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div><button></button><button></button></div></div>
+<div id="kod"><b></b><textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div><button></button><button></button><button></button></div><input id="fbe" type="file" accept=".txt,.json,text/plain,application/json" hidden></div>
 <div id="ford">Fordítsd el a telefont fekvőre.</div>
 <script src="index.js"></script>
 <script>
-const VER="2.0.2-12311031",RESZ={"index.pck": [["index.pck.00", 4096, "e7e6bbb951"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "79ce478a98"], ["index.pck.05", 8388608, "7b73105f39"], ["index.pck.06", 8388608, "53da918688"], ["index.pck.07", 8388608, "680301a577"], ["index.pck.08", 8388608, "59826f9336"], ["index.pck.09", 8388608, "a535675ed3"], ["index.pck.10", 8388608, "102fee502c"], ["index.pck.11", 6156672, "4e19afe39e"], ["index.pck.12", 2073672, "87d5927648"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":92090312,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
+const VER="2.0.3-12311037",RESZ={"index.pck": [["index.pck.00", 4096, "2fc60479c8"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "79ce478a98"], ["index.pck.05", 8388608, "7b73105f39"], ["index.pck.06", 8388608, "53da918688"], ["index.pck.07", 8388608, "680301a577"], ["index.pck.08", 8388608, "59826f9336"], ["index.pck.09", 8388608, "a535675ed3"], ["index.pck.10", 8388608, "102fee502c"], ["index.pck.11", 6156672, "4e19afe39e"], ["index.pck.12", 2076200, "c48e497783"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":92092824,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
 const ossz=Object.values(RESZ).flat().reduce((a,x)=>a+x[1],0);let kesz=0;
 function halad(n){kesz+=n;sav.style.width=Math.min(100,100*kesz/ossz)+'%';szo.textContent=kesz<ossz?'Letöltés: '+Math.round(kesz/1048576)+' / '+Math.round(ossz/1048576)+' MB\nCsak az első indításkor és frissítéskor tart sokáig.':'Indítás…'}
 const halo=window.fetch.bind(window);
@@ -53,11 +53,17 @@ window.fetch=function(u,o){const n=String(u&&u.url||u).split('?')[0].split('/').
   return Promise.resolve(new Response(f,{headers:{'Content-Type':w?'application/wasm':'application/octet-stream'}}))};
 function hiba(e){document.getElementById('be').style.display='flex';szo.textContent='Nem sikerült elindítani.\n'+(e&&e.message||e)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.szMent)try{window.szMent()}catch(e){}});
-window.szKod=(cim,txt,masol,betolt,zar,cb)=>{ // mentéskód ablaka
-  const k=document.getElementById('kod'),t=k.querySelector('textarea'),[g,z]=k.querySelectorAll('button');
-  k.querySelector('b').textContent=cim;t.value=txt;t.readOnly=!!txt;g.textContent=txt?masol:betolt;z.textContent=zar;k.style.display='flex';
-  const el=()=>{k.style.display='none';t.blur();document.getElementById('canvas').focus();window.scrollTo(0,0)};
-  z.onclick=el;g.onclick=async()=>{if(!txt){const v=t.value;el();if(v.trim())cb(v.trim());return}
+window.szKod=(cim,txt,masol,betolt,zar,fajl,cb)=>{ // mentés ablaka: fájl vagy kód
+  const k=document.getElementById('kod'),t=k.querySelector('textarea'),[f,g,z]=k.querySelectorAll('button'),be=document.getElementById('fbe');
+  k.querySelector('b').textContent=cim;t.value=txt;t.readOnly=!!txt;f.textContent=fajl;g.textContent=txt?masol:betolt;z.textContent=zar;k.style.display='flex';
+  const el=()=>{k.style.display='none';t.blur();t.value='';document.getElementById('canvas').focus();window.scrollTo(0,0)};
+  z.onclick=el;
+  f.onclick=async()=>{if(!txt){be.value='';be.click();return}
+    const x=new File([txt],'Szilankrege-mentes.txt',{type:'text/plain'});
+    try{if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[x]})){await navigator.share({files:[x]});return}}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(x);a.download=x.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+  be.onchange=async()=>{const x=be.files[0];if(x){const v=await x.text();el();cb(v)}};
+  g.onclick=async()=>{if(!txt){const v=t.value.trim();if(v){el();cb(v)}return}
     let jo=false;try{await navigator.clipboard.writeText(txt);jo=true}catch(e){t.focus();t.setSelectionRange(0,txt.length);jo=document.execCommand('copy')}
     g.textContent=jo?masol+' ✓':masol}};
 for(const x of['gesturestart','contextmenu','dblclick'])document.addEventListener(x,e=>{if(e.target.tagName!=='TEXTAREA')e.preventDefault()},{passive:false});
