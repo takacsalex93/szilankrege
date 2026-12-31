@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Szilánkrege">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#07181b">
+<title>Szilánkrege</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="ikon.png"><link rel="icon" href="ikon.png">
+<style>
+html,body{margin:0;height:100%;background:#07181b;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font-family:system-ui,sans-serif;color:#f1ead6}
+#canvas{display:block;position:fixed;left:0;top:0;outline:none}
+#be,#ford{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#07181b;text-align:center;padding:24px;box-sizing:border-box}
+#be img{width:84px;height:84px;border-radius:18px}
+#be b{font-size:26px;color:#f8e6bd}#sav{width:min(320px,70vw);height:8px;border-radius:4px;background:#17363b;overflow:hidden}#sav i{display:block;height:100%;width:0;background:#e0b04c}
+#szo{font-size:15px;color:#a9bcb7;max-width:560px;line-height:1.4;white-space:pre-line}
+#ford{display:none;z-index:9;font-size:19px}
+@media (orientation:portrait) and (pointer:coarse){#ford{display:flex}}
+#kod{display:none;position:fixed;inset:0;z-index:8;background:#07181bf2;padding:14px 20px;box-sizing:border-box;flex-direction:column;gap:10px}
+#kod textarea{flex:1;min-height:0;font:16px monospace;background:#0e2a2f;color:#f1ead6;border:1px solid #b8863b;border-radius:8px;padding:10px;-webkit-user-select:text;user-select:text;touch-action:auto;resize:none}
+#kod div{display:flex;gap:10px}#kod button{font-size:17px;padding:11px 20px;border-radius:8px;border:1px solid #b8863b;background:#17434a;color:#f8e6bd}
+</style><link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+</head><body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="be"><img src="ikon.png" alt=""><b>Szilánkrege</b><div id="sav"><i></i></div><div id="szo">Betöltés…</div></div>
+<div id="kod"><b></b><textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div><button></button><button></button></div></div>
+<div id="ford">Fordítsd el a telefont fekvőre.</div>
+<script src="index.js"></script>
+<script>
+const VER="2.0.1-12310950b",RESZ={"index.pck": [11, 92089000], "index.wasm": [2, 9538443]}; // fájlnév -> [darabok száma, teljes méret]
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":92089000,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
+const ossz=Object.values(RESZ).reduce((a,x)=>a+x[1],0);let kesz=0;
+function halad(n){kesz+=n;sav.style.width=Math.min(100,100*kesz/ossz)+'%';szo.textContent=kesz<ossz?'Letöltés: '+Math.round(kesz/1048576)+' / '+Math.round(ossz/1048576)+' MB\nCsak az első indításkor és frissítéskor tart sokáig.':'Indítás…'}
+const halo=window.fetch.bind(window);
+let tar=null;const tarp=(async()=>{try{tar=await caches.open('szilankrege-'+VER);for(const k of await caches.keys())if(k.startsWith('szilankrege-')&&k!=='szilankrege-'+VER)await caches.delete(k)}catch(e){tar=null}})();
+async function darab(u){ // egy darab a tárból vagy a hálózatról; megszakadt letöltésnél újra
+  await tarp;let r=tar&&await tar.match(u).catch(()=>null);
+  if(r){const b=new Uint8Array(await r.arrayBuffer());halad(b.length);return b}
+  for(let k=0;;k++){try{
+    r=await halo(u+'?v='+VER);if(!r.ok)throw new Error(u+' ('+r.status+')');
+    const b=new Uint8Array(await r.arrayBuffer());if(tar)try{await tar.put(u,new Response(b))}catch(e){}
+    halad(b.length);return b}
+  catch(e){if(k>=3)throw e;await new Promise(s=>setTimeout(s,1200*(k+1)))}}
+}
+window.fetch=function(u,o){const n=String(u&&u.url||u).split('?')[0].split('/').pop();
+  if(!RESZ[n])return halo(u,o);const db=RESZ[n][0];let i=0;
+  // darabonként folyik át, így nem kell egyszerre kétszer a memóriában lennie
+  const w=n.endsWith('.wasm');let f=new ReadableStream({async pull(c){if(i>=db)return c.close();try{c.enqueue(await darab(n+'.'+String(i++).padStart(2,'0')))}catch(e){c.error(e)}}});
+  if(w)f=f.pipeThrough(new DecompressionStream('gzip')); // a motor tömörítve utazik
+  return Promise.resolve(new Response(f,{headers:{'Content-Type':w?'application/wasm':'application/octet-stream'}}))};
+function hiba(e){document.getElementById('be').style.display='flex';szo.textContent='Nem sikerült elindítani.\n'+(e&&e.message||e)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&window.szMent)try{window.szMent()}catch(e){}});
+window.szKod=(cim,txt,masol,betolt,zar,cb)=>{ // mentéskód ablaka
+  const k=document.getElementById('kod'),t=k.querySelector('textarea'),[g,z]=k.querySelectorAll('button');
+  k.querySelector('b').textContent=cim;t.value=txt;t.readOnly=!!txt;g.textContent=txt?masol:betolt;z.textContent=zar;k.style.display='flex';
+  const el=()=>{k.style.display='none';t.blur();document.getElementById('canvas').focus();window.scrollTo(0,0)};
+  z.onclick=el;g.onclick=async()=>{if(!txt){const v=t.value;el();if(v.trim())cb(v.trim());return}
+    let jo=false;try{await navigator.clipboard.writeText(txt);jo=true}catch(e){t.focus();t.setSelectionRange(0,txt.length);jo=document.execCommand('copy')}
+    g.textContent=jo?masol+' ✓':masol}};
+for(const x of['gesturestart','contextmenu','dblclick'])document.addEventListener(x,e=>{if(e.target.tagName!=='TEXTAREA')e.preventDefault()},{passive:false});
+document.getElementById('canvas').addEventListener('webglcontextlost',()=>setTimeout(()=>location.reload(),400));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const E=new Engine(cfg),m=Engine.getMissingFeatures({threads:false});
+if(m.length)hiba('Ez a böngésző nem támogatja: '+m.join(', '));
+else E.startGame({onProgress(){}}).then(()=>{document.getElementById('be').style.display='none'},hiba);
+</script></body></html>
+
