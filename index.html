@@ -28,23 +28,24 @@ body{font-family:system-ui,sans-serif;color:#f1ead6}
 <div id="ford">Fordítsd el a telefont fekvőre.</div>
 <script src="index.js"></script>
 <script>
-const VER="2.1.1-12311327",RESZ={"index.pck": [["index.pck.00", 4096, "1e04ef3e97"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "a895cbc95f"], ["index.pck.05", 8388608, "0d350e95f0"], ["index.pck.06", 8388608, "b1f58be8d0"], ["index.pck.07", 8388608, "f3c96462c3"], ["index.pck.08", 8388608, "0635ac00ed"], ["index.pck.09", 8388608, "2082e50100"], ["index.pck.10", 8388608, "0ed31cd43d"], ["index.pck.11", 8388608, "0cf64cfc89"], ["index.pck.12", 8388608, "5263a7a475"], ["index.pck.13", 2276192, "938c5a3a52"], ["index.pck.14", 2109888, "e4a1fbd853"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
-const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":105022512,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
+const VER="2.2.0-12311745",SZIG={"2": ["sziget_02.pck", 6049684, "a952007bb7"], "3": ["sziget_03.pck", 6578068, "cf23ec55af"], "4": ["sziget_04.pck", 6249716, "02ce731f82"], "5": ["sziget_05.pck", 6925844, "9b22ffef1e"], "6": ["sziget_06.pck", 4999284, "17070d8191"], "7": ["sziget_07.pck", 6025620, "1a1c54a6be"], "8": ["sziget_08.pck", 6510964, "0bbc47bac8"], "9": ["sziget_09.pck", 6229204, "df69d5e488"], "10": ["sziget_10.pck", 5830324, "6725ca5f87"], "11": ["sziget_11.pck", 6380692, "8957eb5c52"], "12": ["sziget_12.pck", 7788916, "1be8a56aee"], "13": ["sziget_13.pck", 6105364, "3f10efe562"], "14": ["sziget_14.pck", 8110900, "5c222a14c4"], "15": ["sziget_15.pck", 6934228, "d38ac5d455"], "16": ["sziget_16.pck", 5508180, "32a37e1ce6"], "17": ["sziget_17.pck", 7557012, "84b29c2ab9"], "18": ["sziget_18.pck", 7032084, "5adfdbcef9"], "19": ["sziget_19.pck", 5225588, "88efeead76"], "20": ["sziget_20.pck", 5837300, "933f32dfea"]},RESZ={"index.pck": [["index.pck.00", 4096, "a2a16c2f32"], ["index.pck.01", 8388608, "98558b1237"], ["index.pck.02", 8388608, "830a0d3920"], ["index.pck.03", 8388608, "36d23596d9"], ["index.pck.04", 8388608, "1397619b69"], ["index.pck.05", 8388608, "ca29c8a59f"], ["index.pck.06", 8388608, "22253a50e7"], ["index.pck.07", 8388608, "22d6a2f1b3"], ["index.pck.08", 1421216, "c36a515696"], ["index.pck.09", 2068216, "0c234d92d0"]], "index.wasm": [["index.wasm.00", 8388608, "54a8436e2a"], ["index.wasm.01", 1149835, "a55b1cb319"]]}; // fájlnév -> darabok: [név, méret, ujjlenyomat]
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":183983544,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},szo=document.getElementById('szo'),sav=document.querySelector('#sav i');
 const ossz=Object.values(RESZ).flat().reduce((a,x)=>a+x[1],0);let kesz=0;
 function halad(n){kesz+=n;sav.style.width=Math.min(100,100*kesz/ossz)+'%';szo.textContent=kesz<ossz?'Letöltés: '+Math.round(kesz/1048576)+' / '+Math.round(ossz/1048576)+' MB\nCsak az első indításkor és frissítéskor tart sokáig.':'Indítás…'}
 const halo=window.fetch.bind(window);
 const kulcs=x=>x[0]+'?v='+x[2]; // tartalom szerinti kulcs: frissítéskor csak a megváltozott darab töltődik le
 let tar=null;const tarp=(async()=>{try{for(const k of await caches.keys())if(k.startsWith('szilankrege-'))await caches.delete(k);tar=await caches.open('szilankrege');
-  const kell=new Set(Object.values(RESZ).flat().map(x=>new URL(kulcs(x),location.href).href));for(const q of await tar.keys())if(!kell.has(q.url))await tar.delete(q)}catch(e){tar=null}})();
-async function darab(x){const u=kulcs(x); // egy darab a tárból vagy a hálózatról; megszakadt letöltésnél újra
+  const kell=new Set([...Object.values(RESZ).flat(),...Object.values(SZIG)].map(x=>new URL(kulcs(x),location.href).href));for(const q of await tar.keys())if(!kell.has(q.url))await tar.delete(q)}catch(e){tar=null}})();
+async function darab(x,csend){const u=kulcs(x); // egy darab a tárból vagy a hálózatról; megszakadt letöltésnél újra
   await tarp;let r=tar&&await tar.match(u).catch(()=>null);
-  if(r){const b=new Uint8Array(await r.arrayBuffer());halad(b.length);return b}
+  if(r){const b=new Uint8Array(await r.arrayBuffer());csend||halad(b.length);return b}
   for(let k=0;;k++){try{
     r=await halo(u);if(!r.ok)throw new Error(u+' ('+r.status+')');
     const b=new Uint8Array(await r.arrayBuffer());if(b.length!==x[1])throw new Error(x[0]+': hiányos vagy más verziójú fájl');if(tar)try{await tar.put(u,new Response(b))}catch(e){}
-    halad(b.length);return b}
+    csend||halad(b.length);return b}
   catch(e){if(k>=3)throw e;await new Promise(s=>setTimeout(s,1200*(k+1)))}}
 }
+window.szSziget=(n,cb)=>{if(!SZIG[n])return cb(null);darab(SZIG[n],true).then(b=>cb(b.buffer),()=>cb(null))}; // a szigetek az első látogatáskor töltődnek le
 window.fetch=function(u,o){const n=String(u&&u.url||u).split('?')[0].split('/').pop();
   if(!RESZ[n])return halo(u,o);const db=RESZ[n];let i=0;
   // darabonként folyik át, így nem kell egyszerre kétszer a memóriában lennie
